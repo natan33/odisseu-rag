@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "odisseu-rag"
-version = "0.2.0"
+version = "0.3.0"
 description = "RAG jurídico em Python sobre documentos públicos: busca híbrida BM25+TF-IDF local, citações e avaliação, sem chave paga"
 readme = "README.md"
 license = { text = "MIT" }

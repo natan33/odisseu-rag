@@ -37,6 +37,66 @@ arquivos baixados ficam em `corpus-leis/` (fora do git), com o
 crédito da fonte em `ATRIBUICAO.md`. Confira sempre o texto oficial
 vigente no Planalto antes de usar em peça ou parecer.
 
+### Uso em escritório: habilitação e diligências
+
+Além das leis, o RAG serve para o conhecimento operacional do
+escritório — o que conferir antes de habilitar advogado num processo
+e como conduzir diligências sem perder prazo. O corpus de exemplo
+traz guias originais e modelos fictícios (nenhum dado real):
+
+```bash
+odisseu-rag indexar corpus-operacional/
+odisseu-rag perguntar "como pedir exclusividade de intimações sem risco de nulidade?"
+odisseu-rag perguntar "mandado parado com o oficial de justiça: como cobrar?"
+```
+
+- `corpus-operacional/checklist-habilitacao-processo.md` —
+  procuração e poderes especiais (CPC art. 105), documentos PF/PJ e
+  comprovação de poderes de quem assina, substabelecimento com/sem
+  reserva, cadastramento no PJe/eproc/Projudi, exclusividade de
+  intimações (CPC art. 272, § 5º), conferência pós-protocolo,
+  habilitação de herdeiros e erros comuns.
+- `corpus-operacional/guia-diligencias-processuais.md` — tipos de
+  diligência (carga/vista, cópia, certidão, desarquivamento,
+  mandado, carta precatória, penhora/avaliação, audiência), como
+  pedir cada uma, prazos em dias úteis (CPC art. 219) e DJEN,
+  controle de prazo fatal, registro da diligência e escalonamento
+  (corregedoria/CNJ) quando trava.
+- `corpus-operacional/modelo-peticao-habilitacao.md` e
+  `modelo-substabelecimento.md` — modelos **fictícios** com
+  placeholders `{{campo}}`, para revisar com advogado.
+
+Troque pelos procedimentos reais do seu escritório numa pasta
+própria — e, se houver dado de cliente, leia a seção de segurança
+antes de indexar.
+
+### Segurança: público separado do sigiloso
+
+Documento de cliente não pode cair no mesmo índice das leis nem
+vazar em prompt. O que já vem implementado (detalhes e
+responsabilidades em [SEGURANCA.md](SEGURANCA.md)):
+
+```bash
+# índice de leis/guias, travado como somente-público:
+odisseu-rag --db publico.db --somente-publico indexar corpus-operacional/
+# material de cliente: pasta própria, índice próprio, auditoria ligada:
+odisseu-rag --db privado.db --auditoria auditoria.jsonl indexar corpus-privado/
+odisseu-rag --db privado.db buscar "certidão pendente" --classificacao-max sigiloso
+```
+
+- **Mascaramento** de CPF/CNPJ/e-mail/telefone/RG na ingestão,
+  ligado por padrão para documento interno/sigiloso e desligado para
+  público, com contagem de itens mascarados no relatório.
+- **Classificação** público/interno/sigiloso inferida da pasta ou
+  forçada com `--classificacao`; busca com teto
+  `--classificacao-max`; índice somente-público recusa material
+  não público.
+- Índice e log de auditoria com permissão `600`; auditoria grava
+  quem/quando/evento e o hash da consulta, nunca o texto.
+- `corpus-privado/` fora do git. Geração continua local (Ollama) ou
+  extrativa: nada de documento de cliente em LLM de nuvem sem
+  avaliação — ver [SEGURANCA.md](SEGURANCA.md).
+
 Para usar como servidor MCP (Claude, Cursor, IDEs compatíveis):
 
 ```bash
@@ -103,6 +163,8 @@ flowchart LR
 | `listar_documentos` | `odisseu-rag documentos` | Documentos indexados |
 | `estatisticas_indice` | `odisseu-rag estatisticas` | Totais do índice |
 | `baixar_leis` | `odisseu-rag baixar-leis --leis cdc,cpc` | Baixa leis de fonte pública (FONTES.md) |
+| `indexar_documentos` (com `classificacao`) | `odisseu-rag indexar corpus-privado/` | Classifica e mascara dado pessoal na ingestão |
+| `buscar_trechos`/`perguntar` (com `classificacao_max`) | `--classificacao-max publico` | Teto de classificação devolvido na busca |
 | — | `odisseu-rag avaliar` | Recall@k e MRR nas perguntas douradas |
 
 ## Avaliação
@@ -125,6 +187,17 @@ odisseu-rag baixar-leis --leis cdc,cpc
 odisseu-rag avaliar --corpus corpus-leis --perguntas eval/perguntas-leis.json
 # recall@3 = 1.0, MRR = 1.0 (2.471 trechos indexados, execução local)
 ```
+Há ainda 10 perguntas sobre o corpus operacional
+(`eval/perguntas-operacionais.json`): habilitação, exclusividade de
+intimações, herdeiros, certidão, mandado parado, registro e
+escalonamento de diligência e os dois modelos fictícios.
+
+```bash
+odisseu-rag avaliar --corpus corpus-operacional \
+  --perguntas eval/perguntas-operacionais.json
+# recall@3 = 1.0, MRR = 0.9 (execução local)
+```
+
 Com honestidade: o corpus de exemplo é pequeno (3 documentos), então
 o número prova o pipeline, não desempenho em corpus grande. A graça é
 o comando existir e rodar igual no seu corpus.
@@ -160,7 +233,10 @@ o comando existir e rodar igual no seu corpus.
 
 Troque pela sua pasta de documentos públicos: `odisseu-rag indexar
 minha-pasta/` — ou baixe leis completas com `baixar-leis`
-(fontes e licenças em [FONTES.md](FONTES.md)).
+(fontes e licenças em [FONTES.md](FONTES.md)). Para procedimento de
+escritório, comece por `corpus-operacional/`; para material de
+cliente, `corpus-privado/` com índice separado e as regras de
+[SEGURANCA.md](SEGURANCA.md).
 
 ## Limitações e cuidados
 
@@ -190,7 +266,9 @@ pytest -q
 
 Testes offline, sem baixar modelo: chunking, tokenização, busca
 híbrida, idempotência, citações, avaliação, catálogo/download de
-leis (mockado) e smoke do servidor MCP.
+leis (mockado), mascaramento de dados pessoais, classificação e
+filtro de busca, índice somente-público, permissões/auditoria,
+corpus operacional e smoke do servidor MCP.
 
 ## Licença
 
