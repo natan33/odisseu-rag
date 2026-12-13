@@ -42,8 +42,12 @@ def _gerar_ollama(prompt: str, url: str, modelo: str,
     return (dados.get("response") or "").strip()
 
 
-def perguntar(indice: Indice, pergunta: str, k: int = 5) -> dict:
-    trechos = indice.buscar(pergunta, k=k)
+def perguntar(indice: Indice, pergunta: str, k: int = 5,
+              classificacao_max: str = "sigiloso",
+              mascarar_saida: bool = False) -> dict:
+    trechos = indice.buscar(pergunta, k=k,
+                            classificacao_max=classificacao_max,
+                            mascarar_saida=mascarar_saida)
     if not trechos:
         return {
             "pergunta": pergunta,

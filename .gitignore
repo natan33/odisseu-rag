@@ -8,3 +8,5 @@ build/
 .env
 *.db
 corpus-leis/
+corpus-privado/
+auditoria*.jsonl

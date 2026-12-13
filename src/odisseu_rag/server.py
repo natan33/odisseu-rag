@@ -24,31 +24,55 @@ _indice: Indice | None = None
 def _obter_indice() -> Indice:
     global _indice
     if _indice is None:
-        _indice = Indice(os.environ.get("ODISSEU_RAG_DB", "odisseu-rag.db"))
+        _indice = Indice(
+            os.environ.get("ODISSEU_RAG_DB", "odisseu-rag.db"),
+            classificacao_maxima=(
+                "publico"
+                if os.environ.get("ODISSEU_RAG_SOMENTE_PUBLICO") == "1"
+                else None),
+            auditoria=os.environ.get("ODISSEU_RAG_AUDITORIA"))
     return _indice
 
 
-@mcp.tool()
-def indexar_documentos(pasta: str) -> dict:
-    """Indexa .txt/.md/.pdf de uma pasta local (idempotente por hash)."""
-    return _obter_indice().indexar_pasta(pasta)
+def _teto_padrao() -> str:
+    # Para agente compartilhado, trave com
+    # ODISSEU_RAG_CLASSIFICACAO_MAX=publico.
+    return os.environ.get("ODISSEU_RAG_CLASSIFICACAO_MAX", "sigiloso")
 
 
 @mcp.tool()
-def buscar_trechos(consulta: str, k: int = 5) -> dict:
-    """Busca híbrida BM25+TF-IDF; devolve trechos com citação e scores."""
-    trechos = _obter_indice().buscar(consulta, k=max(1, min(k, 20)))
+def indexar_documentos(pasta: str, classificacao: str = "") -> dict:
+    """Indexa .txt/.md/.pdf de uma pasta local (idempotente por hash).
+
+    Classificação vazia infere da pasta (corpus-privado = sigiloso,
+    com mascaramento de dados pessoais ligado por padrão)."""
+    return _obter_indice().indexar_pasta(
+        pasta, classificacao=classificacao or None)
+
+
+@mcp.tool()
+def buscar_trechos(consulta: str, k: int = 5,
+                   classificacao_max: str = "") -> dict:
+    """Busca híbrida BM25+TF-IDF; devolve trechos com citação e scores.
+
+    classificacao_max limita o que volta (publico/interno/sigiloso);
+    vazio usa ODISSEU_RAG_CLASSIFICACAO_MAX ou sigiloso."""
+    trechos = _obter_indice().buscar(
+        consulta, k=max(1, min(k, 20)),
+        classificacao_max=classificacao_max or _teto_padrao())
     return {"consulta": consulta,
             "trechos": [t.para_dict() for t in trechos]}
 
 
 @mcp.tool()
-def perguntar(pergunta: str, k: int = 5) -> dict:
+def perguntar(pergunta: str, k: int = 5,
+              classificacao_max: str = "") -> dict:
     """Responde com citações; sem fonte recuperada, não responde.
 
     Com ODISSEU_OLLAMA_URL, gera com modelo local; sem, devolve os
     trechos e o prompt pronto (modo extrativo, sem inventar)."""
-    return _perguntar(_obter_indice(), pergunta, k=max(1, min(k, 20)))
+    return _perguntar(_obter_indice(), pergunta, k=max(1, min(k, 20)),
+                      classificacao_max=classificacao_max or _teto_padrao())
 
 
 @mcp.tool()
