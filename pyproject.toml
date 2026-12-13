@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "odisseu-rag"
+version = "0.1.0"
+description = "RAG jurídico em Python sobre documentos públicos: busca híbrida BM25+TF-IDF local, citações e avaliação, sem chave paga"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Natã Assis" }]
+keywords = ["rag", "mcp", "llm", "bm25", "tfidf", "juridico", "python", "agentes"]
+dependencies = ["mcp>=1.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+pdf = ["pypdf>=4"]
+neural = ["sentence-transformers>=3"]
+
+[project.scripts]
+odisseu-rag = "odisseu_rag.cli:main"
+odisseu-rag-mcp = "odisseu_rag.server:main"
+
+[project.urls]
+Homepage = "https://github.com/natan33/odisseu-rag"
+Repository = "https://github.com/natan33/odisseu-rag"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/odisseu_rag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
