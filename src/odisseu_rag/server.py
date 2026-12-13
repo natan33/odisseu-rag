@@ -14,6 +14,7 @@ except ImportError:  # SDK MCP 1.x
     from mcp.server.fastmcp import FastMCP
 
 from .answer import perguntar as _perguntar
+from .fontes import baixar_leis as _baixar_leis
 from .index import Indice
 
 mcp = FastMCP("odisseu-rag")
@@ -60,6 +61,18 @@ def listar_documentos() -> dict:
 def estatisticas_indice() -> dict:
     """Totais do índice: documentos, trechos, vocabulário e embedder."""
     return _obter_indice().estatisticas()
+
+
+@mcp.tool()
+def baixar_leis(leis: str = "cdc,cpc", fonte: str = "lex",
+                destino: str = "corpus-leis") -> dict:
+    """Baixa leis brasileiras em Markdown de fonte pública para pasta local.
+
+    fonte "lex" (padrão, CC BY, crédito em ATRIBUICAO.md) ou
+    "jurisforce" (CC BY-NC, uso não comercial — aviso no retorno).
+    Depois, indexe a pasta com indexar_documentos."""
+    slugs = [s.strip() for s in leis.split(",") if s.strip()]
+    return _baixar_leis(slugs=slugs, fonte_nome=fonte, destino=destino)
 
 
 def main() -> None:

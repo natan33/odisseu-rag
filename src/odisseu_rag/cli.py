@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .answer import perguntar
 from .evaluate import avaliar
+from .fontes import baixar_leis, catalogo
 from .index import Indice
 
 
@@ -40,6 +41,16 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("documentos", help="listar documentos indexados")
     sub.add_parser("estatisticas", help="estatísticas do índice")
 
+    p_baixar = sub.add_parser(
+        "baixar-leis", help="baixar leis brasileiras em Markdown (fontes públicas)")
+    p_baixar.add_argument("--leis", help="slugs separados por vírgula: cdc,cpc,clt")
+    p_baixar.add_argument("--todas", action="store_true", help="baixar o catálogo inteiro da fonte")
+    p_baixar.add_argument("--fonte", default="lex", choices=["lex", "jurisforce"],
+                          help="lex = CC BY (padrão); jurisforce = CC BY-NC, não comercial")
+    p_baixar.add_argument("--destino", default="corpus-leis")
+    p_baixar.add_argument("--forcar", action="store_true", help="rebaixar mesmo se igual")
+    p_baixar.add_argument("--listar", action="store_true", help="só listar o catálogo da fonte")
+
     p_avaliar = sub.add_parser("avaliar", help="recall@k e MRR no corpus")
     p_avaliar.add_argument("--corpus", default="corpus")
     p_avaliar.add_argument("--perguntas",
@@ -47,6 +58,23 @@ def main(argv: list[str] | None = None) -> int:
     p_avaliar.add_argument("-k", type=int, default=3)
 
     args = parser.parse_args(argv)
+    if args.comando == "baixar-leis":
+        if args.listar:
+            resultado = catalogo(args.fonte)
+        else:
+            slugs = ([s.strip() for s in args.leis.split(",") if s.strip()]
+                     if args.leis else None)
+            try:
+                resultado = baixar_leis(slugs=slugs, todas=args.todas,
+                                        fonte_nome=args.fonte,
+                                        destino=args.destino,
+                                        forcar=args.forcar)
+            except ValueError as exc:
+                parser.error(str(exc))
+        if resultado.get("aviso_licenca"):
+            print(resultado["aviso_licenca"], file=sys.stderr)
+        print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        return 1 if resultado.get("erros") else 0
     indice = Indice(args.db)
     try:
         if args.comando == "indexar":
