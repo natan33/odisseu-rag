@@ -17,6 +17,26 @@ odisseu-rag indexar corpus/
 odisseu-rag perguntar "qual o prazo para desistir de compra feita pela internet?"
 ```
 
+### Com leis brasileiras de verdade
+
+O corpus de exemplo é só o começo. O comando `baixar-leis` baixa
+leis em Markdown de fontes públicas (ver [FONTES.md](FONTES.md) para
+conteúdo e licenças de cada uma):
+
+```bash
+odisseu-rag baixar-leis --leis cdc,cpc      # fonte padrão: Lex Vade Mecum (CC BY)
+odisseu-rag indexar corpus-leis/
+odisseu-rag perguntar "qual o prazo para desistir de compra fora do estabelecimento?"
+# → recupera o art. 49 do CDC, com citação [cdc-completa.md] e scores
+```
+
+São 22 normas no catálogo padrão (CF/88, Código Civil, CLT, Código
+Penal, CTB, CTN, LINDB, Estatuto da OAB...) e 45 na fonte opcional
+JurisForce (CC BY-NC, uso não comercial — o comando avisa). Os
+arquivos baixados ficam em `corpus-leis/` (fora do git), com o
+crédito da fonte em `ATRIBUICAO.md`. Confira sempre o texto oficial
+vigente no Planalto antes de usar em peça ou parecer.
+
 Para usar como servidor MCP (Claude, Cursor, IDEs compatíveis):
 
 ```bash
@@ -82,6 +102,7 @@ flowchart LR
 | `perguntar` | `odisseu-rag perguntar "<pergunta>"` | Resposta fundamentada ou extrativo |
 | `listar_documentos` | `odisseu-rag documentos` | Documentos indexados |
 | `estatisticas_indice` | `odisseu-rag estatisticas` | Totais do índice |
+| `baixar_leis` | `odisseu-rag baixar-leis --leis cdc,cpc` | Baixa leis de fonte pública (FONTES.md) |
 | — | `odisseu-rag avaliar` | Recall@k e MRR nas perguntas douradas |
 
 ## Avaliação
@@ -96,6 +117,14 @@ odisseu-rag avaliar
 ```
 
 Resultado real da execução local: **recall@3 = 1,00 e MRR = 1,00**.
+Há ainda 5 perguntas douradas sobre leis reais
+(`eval/perguntas-leis.json`), para rodar depois de baixar CDC e CPC:
+
+```bash
+odisseu-rag baixar-leis --leis cdc,cpc
+odisseu-rag avaliar --corpus corpus-leis --perguntas eval/perguntas-leis.json
+# recall@3 = 1.0, MRR = 1.0 (2.471 trechos indexados, execução local)
+```
 Com honestidade: o corpus de exemplo é pequeno (3 documentos), então
 o número prova o pipeline, não desempenho em corpus grande. A graça é
 o comando existir e rodar igual no seu corpus.
@@ -130,7 +159,8 @@ o comando existir e rodar igual no seu corpus.
   Código de Processo Civil (Lei nº 13.105/2015), idem.
 
 Troque pela sua pasta de documentos públicos: `odisseu-rag indexar
-minha-pasta/`.
+minha-pasta/` — ou baixe leis completas com `baixar-leis`
+(fontes e licenças em [FONTES.md](FONTES.md)).
 
 ## Limitações e cuidados
 
@@ -159,7 +189,8 @@ pytest -q
 ```
 
 Testes offline, sem baixar modelo: chunking, tokenização, busca
-híbrida, idempotência, citações, avaliação e smoke do servidor MCP.
+híbrida, idempotência, citações, avaliação, catálogo/download de
+leis (mockado) e smoke do servidor MCP.
 
 ## Licença
 
